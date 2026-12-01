@@ -6,4 +6,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swift test
-      - run: bash -n restart.sh uninstall.sh
+      - run: for f in restart.sh uninstall.sh; do bash -n "$f"; done

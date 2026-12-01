@@ -30,7 +30,7 @@ This is a native macOS 14+ disk-usage treemap, part of Mikerosoft. Swift 6, Swif
 ```bash
 swift build
 swift test
-bash -n restart.sh uninstall.sh scripts/test-install.sh
+for f in restart.sh uninstall.sh scripts/test-install.sh; do bash -n "$f"; done
 bash scripts/test-install.sh
 bash restart.sh
 where-dat-space --scan /Applications

@@ -130,7 +130,7 @@ A small C scanner uses `getattrlistbulk` with up to sixteen workers, with a `rea
 ```bash
 swift build
 swift test
-bash -n restart.sh uninstall.sh
+for f in restart.sh uninstall.sh; do bash -n "$f"; done
 ```
 
 In a restricted agent sandbox, set `CLANG_MODULE_CACHE_PATH` and `SWIFTPM_MODULECACHE_OVERRIDE` to `$PWD/.build/module-cache`, then use `swift build --disable-sandbox` and `swift test --disable-sandbox`. The installer does this for you.
