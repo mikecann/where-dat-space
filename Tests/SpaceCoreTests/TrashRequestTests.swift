@@ -41,6 +41,25 @@ final class TrashRequestTests: XCTestCase {
         XCTAssertEqual(request.target(in: tree), "/scan/wanted.iso", "Move to Trash acted on a different item after a compaction")
     }
 
+    func testAnItemStillThereAfterARescanIsTrashedByItsPath() throws {
+        var before = DiskTree(rootPath: "/scan")
+        let big = before.append(name: "big.mov", size: 900, parent: 0)
+        let request = try XCTUnwrap(TrashRequest(tree: before, id: big))
+        var after = DiskTree(rootPath: "/scan")
+        after.append(name: "new.bin", size: 5, parent: 0)
+        let moved = after.append(name: "big.mov", size: 900, parent: 0)
+        XCTAssertNotEqual(moved, big)
+        XCTAssertEqual(request.target(in: after), "/scan/big.mov")
+    }
+
+    func testTheScannedFolderItselfIsNeverATarget() throws {
+        var before = DiskTree(rootPath: "/dev")
+        let scratch = before.append(name: "scratch", size: 0, parent: 0, directory: true)
+        let request = try XCTUnwrap(TrashRequest(tree: before, id: scratch))
+        // A scan of that very folder finished while the dialog was up.
+        XCTAssertNil(request.target(in: DiskTree(rootPath: "/dev/scratch")))
+    }
+
     func testAnItemDeletedMeanwhileIsNotTrashed() throws {
         var tree = DiskTree(rootPath: "/scan")
         let file = tree.append(name: "file", size: 10, parent: 0)

@@ -44,6 +44,11 @@ import SpaceCore
         unreadableFolders = tree?.unreadableFolders ?? []
     }
     var statusNode: NodeID? { hovered ?? selected }
+    /// `id` if the current tree still has it, so an id from a map drawn before a refresh can't index past the end.
+    func validNode(_ id: NodeID?) -> NodeID? {
+        guard let id, let tree, Int(id) < tree.nodes.count, !tree[id].isRemoved else { return nil }
+        return id
+    }
     var lastPath: String { UserDefaults.standard.string(forKey: "lastFolder") ?? NSHomeDirectory() }
 
     func chooseFolder() {
@@ -79,7 +84,8 @@ import SpaceCore
                 case .success(let result):
                     progress = result.progress
                     if !result.cancelled {
-                        tree = result.tree; root = 0; selected = nil; hovered = nil; map = nil; refreshLists(); requestRender()
+                        // An open Trash dialog showed the old scan's size, so it closes: confirm again on the new map.
+                        tree = result.tree; root = 0; selected = nil; hovered = nil; map = nil; trashCandidate = nil; refreshLists(); requestRender()
                         startRefresh()
                     } else { watcher?.stop(); watcher = nil }
                 case .failure(let error): errorMessage = "Couldn’t scan this folder: \(error.localizedDescription)"
@@ -172,15 +178,13 @@ import SpaceCore
         self.tree = nil
         change(&tree)
         let compacted = tree.needsCompaction
-        if compacted {
-            // Every node number changes, so nothing may keep an old one: not a render in flight, nor the lists.
-            tree.compact(); map = nil; renderTask?.cancel(); renderCancellation?.cancel()
-        }
+        if compacted { tree.compact(); map = nil }
         root = Self.deepestNode(in: tree, along: rootPath)
         selected = selectedPath.flatMap { tree.node(atPath: $0) }
         if let hovered, compacted || tree[hovered].isRemoved { self.hovered = nil }
         self.tree = tree
-        if compacted { refreshLists() }
+        // Every node number changed, so nothing may keep an old one: the lists, or a render in flight.
+        if compacted { refreshLists(); requestRender() }
     }
     private static func deepestNode(in tree: DiskTree, along path: String) -> NodeID {
         var candidate = path
@@ -236,7 +240,7 @@ import SpaceCore
             let result = await Task.detached { Result { try FileManager.default.trashItem(at: URL(fileURLWithPath: path), resultingItemURL: nil) } }.value
             switch result {
             case .success:
-                guard generation == scanGeneration, let current = tree, let id = current.node(atPath: path) else { return }
+                guard generation == scanGeneration, let current = tree, let id = current.node(atPath: path), id != 0 else { return }
                 if current.ancestors(of: root).contains(id) { root = current[id].parent }
                 tree?.remove(id); selected = nil; hovered = nil
                 volume = VolumeSummary.read(at: snapshot.rootPath); refreshLists(); requestRender()

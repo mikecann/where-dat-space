@@ -8,8 +8,9 @@ struct MapView: NSViewRepresentable {
     func updateNSView(_ view: TreemapNSView, context: Context) {
         view.map = model.map; view.selection = model.selected; view.hover = model.hovered
         view.tree = model.tree
-        view.onHover = { model.hovered = $0 }
-        view.onSelect = { model.selected = $0 }
+        // The view's map can be a step behind the model's tree, so only take ids the tree still has.
+        view.onHover = { model.hovered = model.validNode($0) }
+        view.onSelect = { model.selected = model.validNode($0) }
         view.onZoom = { model.zoom($0) }
         view.onZoomUp = { model.goUp() }
         view.onAction = { model.contextAction($0, id: $1) }
