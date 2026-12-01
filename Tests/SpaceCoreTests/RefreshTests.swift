@@ -80,6 +80,32 @@ final class RefreshTests: XCTestCase {
         XCTAssertEqual(tree[0].count, 2)
     }
 
+    /// A shallow listing never opens subfolders, so it can't tell that one is still unreadable
+    /// (a TCC-protected folder lists and stats fine; only its contents are denied).
+    func testShallowListingKeepsAFolderUnreadable() {
+        var tree = DiskTree(rootPath: "/fixture")
+        let library = tree.append(name: "Library", size: 0, parent: 0, directory: true)
+        let mail = tree.append(name: "Mail", size: 0, parent: library, directory: true)
+        tree.nodes[Int(mail)].flags |= 4
+        var listing = DiskTree(rootPath: "/fixture/Library")
+        listing.append(name: "Mail", size: 0, parent: 0, directory: true)
+        listing.append(name: "changed.plist", size: 10, parent: 0)
+        tree.applyListing(of: library, listing)
+        XCTAssertTrue(tree[mail].isUnreadable, "an unrelated change next to an unreadable folder dropped it from the unreadable list")
+        XCTAssertEqual(tree.unreadableFolders, [mail])
+    }
+
+    func testShallowListingMarksAFolderThatBecameUnreadable() {
+        var tree = DiskTree(rootPath: "/fixture")
+        let library = tree.append(name: "Library", size: 0, parent: 0, directory: true)
+        let mail = tree.append(name: "Mail", size: 0, parent: library, directory: true)
+        var listing = DiskTree(rootPath: "/fixture/Library")
+        let listed = listing.append(name: "Mail", size: 0, parent: 0, directory: true)
+        listing.nodes[Int(listed)].flags |= 4
+        tree.applyListing(of: library, listing)
+        XCTAssertTrue(tree[mail].isUnreadable)
+    }
+
     func testCompactionRemapsLiveNodes() {
         var (tree, a, b, file, keep) = fixture()
         tree.remove(b)

@@ -42,8 +42,9 @@ extension DiskTree {
         var kept = Set<String>()
         for child in children(of: id, sorted: false) {
             if self[child].isDirectory, let listed = listedFolders[name(of: child)], kept.insert(name(of: child)).inserted {
-                // Still there. Pick up a folder that has become readable or unreadable, though.
-                if listing[listed].isUnreadable != self[child].isUnreadable { nodes[Int(child)].flags ^= 4 }
+                // Still there. Pick up a folder that has become unreadable. A shallow listing never opens
+                // subfolders, so it can't show one has become readable: that waits for a rescan.
+                if listing[listed].isUnreadable { nodes[Int(child)].flags |= 4 }
             } else { remove(child) }
         }
         var added: [NodeID] = []

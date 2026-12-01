@@ -73,13 +73,11 @@ struct ContentView: View {
             Button("OK") { model.errorMessage = nil }
         } message: { Text(model.errorMessage ?? "") }
         .confirmationDialog("Move to Trash?", isPresented: Binding(get: { model.trashCandidate != nil }, set: { if !$0 { model.trashCandidate = nil } }),
-                            titleVisibility: .visible, presenting: model.trashCandidate) { id in
-            Button("Move to Trash", role: .destructive) { model.trash(id) }
+                            titleVisibility: .visible, presenting: model.trashCandidate) { request in
+            Button("Move to Trash", role: .destructive) { model.trash(request) }
             Button("Cancel", role: .cancel) { model.trashCandidate = nil }
-        } message: { id in
-            if let tree = model.tree {
-                Text("This will move \(tree.path(of: id)) to Trash.\n\(formatBytes(tree[id].size)) allocated on disk. You can restore it from Trash.")
-            }
+        } message: { request in
+            Text("This will move \(request.path) to Trash.\n\(formatBytes(request.size)) allocated on disk. You can restore it from Trash.")
         }
         .sheet(isPresented: $model.showingUnreadable) { unreadableSheet }
     }

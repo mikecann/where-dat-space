@@ -20,10 +20,9 @@ import SpaceCore
     }
     var errorMessage: String?
     var showingUnreadable = false
-    var trashCandidate: NodeID?
+    var trashCandidate: TrashRequest?
     private var scanner: DiskScanner?
     private var scanGeneration = UUID()
-    private var trashGeneration: UUID?
     private var renderTask: Task<Void, Never>?
     private var renderCancellation: RenderCancellation?
     private var renderSize = CGSize(width: 1000, height: 750)
@@ -173,11 +172,15 @@ import SpaceCore
         self.tree = nil
         change(&tree)
         let compacted = tree.needsCompaction
-        if compacted { tree.compact(); map = nil }
+        if compacted {
+            // Every node number changes, so nothing may keep an old one: not a render in flight, nor the lists.
+            tree.compact(); map = nil; renderTask?.cancel(); renderCancellation?.cancel()
+        }
         root = Self.deepestNode(in: tree, along: rootPath)
         selected = selectedPath.flatMap { tree.node(atPath: $0) }
         if let hovered, compacted || tree[hovered].isRemoved { self.hovered = nil }
         self.tree = tree
+        if compacted { refreshLists() }
     }
     private static func deepestNode(in tree: DiskTree, along path: String) -> NodeID {
         var candidate = path
@@ -220,14 +223,15 @@ import SpaceCore
         case .copy: NSPasteboard.general.clearContents(); NSPasteboard.general.setString(url.path, forType: .string)
         case .zoom: zoom(id)
         case .rescan: rescanInPlace(tree[id].isDirectory ? url.path : url.deletingLastPathComponent().path)
-        case .trash: if id != 0 { trashGeneration = scanGeneration; trashCandidate = id }
+        case .trash: trashCandidate = TrashRequest(tree: tree, id: id)
         }
     }
-    /// Takes the id from the dialog, because SwiftUI may clear `trashCandidate` before the button's action runs.
-    func trash(_ id: NodeID) {
+    /// Takes the request from the dialog, because SwiftUI may clear `trashCandidate` before the button's action runs.
+    /// Trashes the path the dialog showed, never a node number: a rescan or refresh may have renumbered the tree.
+    func trash(_ request: TrashRequest) {
         trashCandidate = nil
-        guard trashGeneration == scanGeneration, let snapshot = tree, !snapshot[id].isRemoved else { return }
-        let path = snapshot.path(of: id), generation = scanGeneration
+        guard let snapshot = tree, let path = request.target(in: snapshot) else { return }
+        let generation = scanGeneration
         Task {
             let result = await Task.detached { Result { try FileManager.default.trashItem(at: URL(fileURLWithPath: path), resultingItemURL: nil) } }.value
             switch result {
