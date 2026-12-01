@@ -66,7 +66,7 @@ struct MapView: NSViewRepresentable {
     }
     var onZoomUp: (() -> Void)?
     override func menu(for event: NSEvent) -> NSMenu? {
-        guard let id = node(at: event), let tree, !tree[id].isAggregate else { return nil }
+        guard let id = node(at: event), let tree, Int(id) < tree.nodes.count, !tree[id].isRemoved, !tree[id].isAggregate else { return nil }
         menuNode = id; onSelect?(id)
         let menu = NSMenu()
         for action in FileAction.allCases {

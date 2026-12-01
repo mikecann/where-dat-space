@@ -134,8 +134,8 @@ struct ContentView: View {
                     .padding(.horizontal, 10).padding(.vertical, 8)
                     .background(selectedBranch == id ? Color.accentColor.opacity(0.18) : .clear, in: RoundedRectangle(cornerRadius: 6))
                     .contentShape(Rectangle())
-                    .onTapGesture(count: 2) { model.selected = id; model.zoom(id) }
-                    .onTapGesture { model.selected = id }
+                    .onTapGesture(count: 2) { model.selected = model.validNode(id); model.zoom(id) }
+                    .onTapGesture { model.selected = model.validNode(id) }
                     .contextMenu { contextMenu(id, tree) }
                 }
             }.padding(6)
