@@ -3,7 +3,7 @@ name: where-dat-space
 description: Find what is using disk space on a Mac, inspect cleanup candidates and confirmed duplicates, and propose a cleanup plan before changing files. Use for disk-space investigations, a full disk, large developer caches or stale project worktrees.
 ---
 
-Use `where-dat-space` on macOS 14 or later. Scans and duplicate checks are read only. If it is missing, run `bash restart.sh` from this repo to build and install the app, CLI and this skill.
+Use `where-dat-space` on macOS 14 or later. Scans and duplicate checks are read only. If it is missing, run `taskpolicy -b bash restart.sh` in the where-dat-space repo (the parent of this skill's real folder) to build and install the app, CLI and this skill.
 
 1. Check actual free space and snapshots:
    ```sh
