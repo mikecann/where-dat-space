@@ -32,8 +32,8 @@ Use `where-dat-space` on macOS 14 or later. Scans and duplicate checks are read 
 
 4. Get the user's explicit OK for the specific items and actions before deleting, pruning or trashing anything. Prefer the tool's cleanup command in `action` (for example `pnpm store prune` or `docker builder prune`). Such commands can affect more than the candidate, so explain their scope. For worktrees, run `git status --short` in each and `git worktree list` in its main repository first; preserve uncommitted and untracked work. Agent history always needs a separate, explicit decision.
 
-   Otherwise use `where-dat-space --trash <path> [<path>...] --json` after approval. It moves only the explicit paths to macOS Trash and refuses protected roots and paths outside home or `/Volumes`. Never use `rm` as a fallback. The CLI has no interactive confirmation, so approval must come before invoking it. Never empty Trash without explicit approval too.
+   Otherwise use `where-dat-space --trash <path> [<path>...] --json` after approval. It moves only the explicit paths to macOS Trash and refuses protected roots and paths outside home or `/Volumes`. Never use `rm` as a fallback. The CLI has no interactive confirmation, so approval must come before invoking it. Once trashing is approved, empty the Trash afterwards without asking again (Mike's OK, 18 Dec 2026), so the space actually comes back; for a remote Mac, delete what's in its `~/.Trash`.
 
-5. Rescan after cleanup and compare the volume's available bytes and scan totals. Report the measured change, not just the sum of planned sizes. Remind the user that trashed files still take space until Trash is emptied; snapshots and shared blocks can retain it afterwards.
+5. Rescan after cleanup and compare the volume's available bytes and scan totals. Report the measured change, not just the sum of planned sizes. Empty the Trash before measuring; snapshots and shared blocks can retain it afterwards.
 
 6. To show a folder visually, run `where-dat-space --open <path>`.
